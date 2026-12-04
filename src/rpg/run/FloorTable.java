@@ -29,18 +29,48 @@ public class FloorTable {
     // floor: 층 번호 (1~10)
     // 리턴: 몬스터 종류 리스트
     public static List<EnemyType> enemiesOf(int floor) {
-        // TODO(양원근)
-        // 제일 쉬운 방법: 리스트 만들고 if문으로 층마다 add
-        //   List<EnemyType> list = new ArrayList<>();
-        //   if (floor == 1) {
-        //       list.add(EnemyType.SLIME);
-        //       list.add(EnemyType.SLIME);
-        //   } else if (floor == 2) {
-        //       list.add(EnemyType.SLIME);
-        //       list.add(EnemyType.GOBLIN);
-        //   } ...
-        //   return list;
-        throw new UnsupportedOperationException("아직 구현 안 됨");
+        List<EnemyType> list = new ArrayList<>();
+
+        if (floor == 1) {
+            list.add(EnemyType.SLIME);
+            list.add(EnemyType.SLIME);
+        } else if (floor == 2) {
+            list.add(EnemyType.SLIME);
+            list.add(EnemyType.GOBLIN);
+        } else if (floor == 3) {
+            list.add(EnemyType.GOBLIN);
+            list.add(EnemyType.GOBLIN);
+        } else if (floor == 4) {
+            list.add(EnemyType.SKELETON);
+            list.add(EnemyType.SLIME);
+            list.add(EnemyType.SLIME);
+        } else if (floor == 5) {
+            list.add(EnemyType.SKELETON);
+            list.add(EnemyType.GOBLIN);
+            list.add(EnemyType.GOBLIN);
+        } else if (floor == 6) {
+            list.add(EnemyType.DARK_MAGE);
+            list.add(EnemyType.SKELETON);
+        } else if (floor == 7) {
+            list.add(EnemyType.DARK_MAGE);
+            list.add(EnemyType.GOBLIN);
+            list.add(EnemyType.GOBLIN);
+        } else if (floor == 8) {
+            list.add(EnemyType.SKELETON);
+            list.add(EnemyType.SKELETON);
+            list.add(EnemyType.DARK_MAGE);
+        } else if (floor == 9) {
+            list.add(EnemyType.DARK_MAGE);
+            list.add(EnemyType.DARK_MAGE);
+            list.add(EnemyType.SKELETON);
+        } else if (floor == 10) {
+            list.add(EnemyType.DRAGON);
+        } else {
+            // 1~10층 말고 다른 숫자가 들어오면 잘못 부른 거니까 에러
+            throw new IllegalArgumentException("없는 층: " + floor);
+        }
+
+        return list;
     }
 
     // 이 층을 클리어하고 나서 휴식하는 층인지.
