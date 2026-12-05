@@ -56,7 +56,12 @@ public abstract class GameCharacter implements Comparable<GameCharacter> {
         // 1. 실제로 깎일 양 = amount와 현재 hp 중 작은 값
         // 2. hp에서 빼기
         // 3. 실제로 깎인 양 리턴
-        throw new UnsupportedOperationException("아직 구현 안 됨");
+        if (amount <= 0 || isDead()) {
+            return 0;
+        }
+        int actual = Math.min(amount, hp);
+        hp -= actual;
+        return actual;
     }
 
     // HP를 회복한다.
@@ -68,7 +73,12 @@ public abstract class GameCharacter implements Comparable<GameCharacter> {
     // 리턴: 실제로 회복된 양
     public int heal(int amount) {
         // TODO(김대훈)
-        throw new UnsupportedOperationException("아직 구현 안 됨");
+        if (amount <= 0 || isDead()) {
+            return 0;
+        }
+        int actual = Math.min(amount, maxHp - hp);
+        hp += actual;
+        return actual;
     }
 
     // MP를 쓴다.
@@ -77,7 +87,11 @@ public abstract class GameCharacter implements Comparable<GameCharacter> {
     // 리턴: MP가 충분해서 썼으면 true, 모자라면 false (이때 MP는 안 깎음)
     public boolean useMp(int cost) {
         // TODO(김대훈)
-        throw new UnsupportedOperationException("아직 구현 안 됨");
+        if (cost < 0 || mp < cost) {
+            return false;
+        }
+        mp -= cost;
+        return true;
     }
 
     // MP를 회복한다. 최대 MP를 못 넘는다.
@@ -86,7 +100,13 @@ public abstract class GameCharacter implements Comparable<GameCharacter> {
     // 리턴: 실제로 회복된 양
     public int restoreMp(int amount) {
         // TODO(김대훈)
-        throw new UnsupportedOperationException("아직 구현 안 됨");
+        if (amount <= 0 || isDead()) {
+            return 0;
+        }
+        int actual = Math.min(amount, maxMp - mp);
+        mp += actual;
+        return actual;
+    }
     }
 
     // 상태이상을 건다.
@@ -96,16 +116,31 @@ public abstract class GameCharacter implements Comparable<GameCharacter> {
     // 예) 독 1턴 남았는데 독 3턴을 또 걸면 -> 독 3턴
     public void addStatus(StatusEffect effect) {
         // TODO(김대훈)
-        // 힌트: 이미 있는 걸 찾으면 그걸 리스트에서 빼고, 턴이 긴 쪽을 다시 넣으면 쉬움
-        throw new UnsupportedOperationException("아직 구현 안 됨");
+        if (effect == null || effect.isOver()) {
+            return;
+        }
+        for (int i = 0; i < statuses.size(); i++) {
+            StatusEffect existing = statuses.get(i);
+            if (existing.getType() == effect.getType()) {
+                if (effect.getRemainingTurns() > existing.getRemainingTurns()) {
+                    statuses.set(i, effect);
+                }
+                return;
+            }
+        }
+        statuses.add(effect);
     }
 
     // 해당 종류의 상태이상을 없앤다.
     // (정화 스킬, 해독 보상, 전투 끝날 때 기절/방어 지우기 등)
     public void removeStatus(StatusType type) {
         // TODO(김대훈)
-        // 힌트: for문으로 돌면서 type이 같은 걸 찾아서 statuses.remove(그거) 하고 break
-        throw new UnsupportedOperationException("아직 구현 안 됨");
+        for (int i = 0; i < statuses.size(); i++) {
+            if (statuses.get(i).getType() == type) {
+                statuses.remove(i);
+                return;
+            }
+        }
     }
 
     // 해당 상태이상이 걸려 있으면 true
