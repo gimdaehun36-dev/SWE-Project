@@ -48,7 +48,18 @@ public abstract class PlayerCharacter extends GameCharacter {
         //     onLevelUp();
         //     오른 레벨 수 +1
         // }
-        throw new UnsupportedOperationException("아직 구현 안 됨");
+        if (amount <= 0) {
+            return 0;
+        }
+        int leveledUp = 0;
+        exp += amount;
+        while (exp >= getExpToNextLevel()) {
+            exp -= getExpToNextLevel();
+            level++;
+            onLevelUp();
+            leveledUp++;
+        }
+        return leveledUp;
     }
 
     // 다음 레벨까지 필요한 경험치. 화면에서 경험치 바 그릴 때도 씀
