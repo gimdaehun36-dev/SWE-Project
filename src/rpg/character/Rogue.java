@@ -16,6 +16,8 @@ public class Rogue extends PlayerCharacter {
 
         // TODO(김대훈) 스킬 2개를 skills 리스트에 추가
         // 예) skills.add(new DamageSkill("강타", 6, 1.6, TargetType.ONE_ENEMY));
+        skills.add(new StatusDamageSkill("독칼", 6, 1.0, TargetType.ONE_ENEMY, StatusType.POISON, 3, 1.0));
+        skills.add(new StatusDamageSkill("급소 찌르기", 10, 1.3, TargetType.ONE_ENEMY, StatusType.STUN, 1, 0.3));
     }
 
     // 레벨업할 때 오르는 스탯: HP, MP, 공격, 방어, 속도 순서로 +8, 3, 2, 1, 2
@@ -23,5 +25,10 @@ public class Rogue extends PlayerCharacter {
     protected void onLevelUp() {
         // TODO(김대훈)
         // addMaxHp(8); addMaxMp(3); addAttack(2); addDefense(1); addSpeed(2);
+        addMaxHp(8);
+        addMaxMp(3);
+        addAttack(2);
+        addDefense(1);
+        addSpeed(2);
     }
 }
