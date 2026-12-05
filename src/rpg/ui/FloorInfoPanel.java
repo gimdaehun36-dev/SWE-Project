@@ -12,6 +12,7 @@ import javax.swing.JPanel;
 
 import rpg.character.Enemy;
 import rpg.character.PlayerCharacter;
+import rpg.character.StatusType;
 import rpg.run.Run;
 
 // 층 정보 화면. (양원근 담당)
@@ -62,6 +63,8 @@ public class FloorInfoPanel extends JPanel implements ActionListener {
 
             if (p.isDead()) {
                 text = text + "   (사망)";
+            } else if (p.hasStatus(StatusType.POISON)) {
+                text = text + "   [독]"; // 예전 층에서 걸린 독이 남아 있으면 표시
             }
 
             JLabel label = new JLabel(text);

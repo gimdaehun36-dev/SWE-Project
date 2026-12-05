@@ -107,7 +107,6 @@ public abstract class GameCharacter implements Comparable<GameCharacter> {
         mp += actual;
         return actual;
     }
-    }
 
     // 상태이상을 건다.
     //

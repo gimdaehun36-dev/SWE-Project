@@ -1,12 +1,15 @@
 package rpg.ui;
 
 import java.awt.CardLayout;
+import java.util.List;
 import java.util.Random;
 
 import javax.swing.JFrame;
-import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 
+import rpg.battle.BattleEngine;
+import rpg.battle.BattleResult;
+import rpg.run.Reward;
 import rpg.run.Run;
 
 // 게임 메인 창. (양원근 담당)
@@ -14,33 +17,51 @@ import rpg.run.Run;
 // 창은 이거 하나만 쓰고, 안에 들어가는 화면(JPanel)을 바꿔 끼우는 방식이다.
 // 화면 바꾸는 건 CardLayout이 해준다. 카드 여러 장을 겹쳐두고 한 장만 보여주는 것과 같다.
 //
-// root 패널 안에 들어갈 화면들 (이름은 cards.show 할 때 씀)
-//  "title"   타이틀 화면 (TitlePanel)          -> 완성
-//  "floor"   층 정보 화면 (FloorInfoPanel)     -> 완성
-//  "battle"  전투 화면 (BattlePanel)          -> 아직
-//  "reward"  보상 선택                         -> 아직
-//  "rest"    휴식                              -> 아직
-//  "result"  결과 (클리어 / 게임 오버)          -> 아직
+// 화면 종류
+//  TitlePanel      타이틀
+//  FloorInfoPanel  층 정보 (전투 전)
+//  BattlePanel     전투
+//  RewardPanel     보상 선택
+//  RestPanel       휴식 (3, 6, 9층 다음)
+//  ResultPanel     결과 (클리어 / 게임 오버)
 //
-// 화면 흐름은 Run 클래스 주석의 "화면에서 쓰는 순서" 참고.
+// 타이틀은 처음에 한 번만 만들고 "title"이라는 이름으로 계속 쓴다.
+// 나머지 화면은 그때그때 내용이 달라서, 바꿀 때마다 새로 만들어서 "screen"이라는 이름으로 끼운다.
+//
+// 화면 흐름
+//  타이틀 -> [새 게임] -> 층 정보 -> [전투 시작] -> 전투
+//  전투 끝 -> 전멸이면 결과(게임 오버)
+//          -> 10층에서 이겼으면 결과(클리어)
+//          -> 아니면 보상 -> (3, 6, 9층이면 휴식) -> 다음 층 정보 -> ...
 public class GameFrame extends JFrame {
     private CardLayout cards = new CardLayout(); // 화면 바꿔주는 레이아웃
     private JPanel root = new JPanel(cards);      // 모든 화면을 담는 패널
     private Run run;                              // 지금 진행 중인 게임. 새 게임 누르면 새로 만듦
 
-    private FloorInfoPanel floorPanel;            // 층 정보 화면 (층마다 새로 만들어서 따로 들고 있음)
+    private JPanel screen;                        // 지금 끼워져 있는 화면 (타이틀 말고)
 
     public GameFrame() {
         setTitle("턴제 로그라이크 RPG");
         setSize(1000, 700);                              // 창 크기 (가로, 세로)
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);  // X 누르면 프로그램 종료
         setLocationRelativeTo(null);                     // 화면 가운데에 띄우기
+        setResizable(false);                             // 위치를 숫자로 정해놔서 창 크기 못 바꾸게
 
         // 타이틀 화면은 처음에 한 번만 만들어 둔다
         root.add(new TitlePanel(this), "title");
 
         add(root);
         showTitle(); // 처음엔 타이틀 화면
+    }
+
+    // 새 화면으로 바꾸기. 예전 화면은 빼고 새 화면을 넣는다
+    private void changeScreen(JPanel newScreen) {
+        if (screen != null) {
+            root.remove(screen);
+        }
+        screen = newScreen;
+        root.add(screen, "screen");
+        cards.show(root, "screen");
     }
 
     // 타이틀 화면 보여주기
@@ -54,23 +75,45 @@ public class GameFrame extends JFrame {
         showFloorInfo();
     }
 
-    // 현재 층 정보 화면 보여주기
+    // 현재 층 정보 화면
     public void showFloorInfo() {
-        // 예전 층 화면이 있으면 빼고, 지금 층 정보로 새로 만든다
-        if (floorPanel != null) {
-            root.remove(floorPanel);
-        }
-        floorPanel = new FloorInfoPanel(this, run);
-        root.add(floorPanel, "floor");
-        cards.show(root, "floor");
+        changeScreen(new FloorInfoPanel(this, run));
     }
 
     // 층 정보 화면의 [전투 시작] 버튼을 누르면 불린다
     public void startBattle() {
-        // TODO(양원근) 전투 화면 만들기
-        //  BattleEngine engine = run.startFloor();
-        //  BattlePanel 만들어서 root에 add 하고 cards.show(root, "battle");
-        //  (김대훈 전투 코드가 완성돼야 실제로 돌아감)
-        JOptionPane.showMessageDialog(this, "전투 화면은 아직 만드는 중입니다.");
+        BattleEngine engine = run.startFloor(); // 이번 층 몬스터 + 살아있는 파티로 전투 준비
+        BattlePanel battlePanel = new BattlePanel(this, run, engine);
+        changeScreen(battlePanel);
+        battlePanel.begin(); // 화면을 띄운 다음에 전투 시작
+    }
+
+    // 전투 화면의 [다음으로] 버튼을 누르면 불린다
+    public void afterBattle(BattleResult result) {
+        run.finishBattle(result);
+
+        if (run.isGameOver()) {
+            changeScreen(new ResultPanel(this, run, false)); // 전멸
+        } else if (run.isCleared()) {
+            changeScreen(new ResultPanel(this, run, true));  // 10층 클리어
+        } else {
+            List<Reward> rewards = run.rollRewards();
+            changeScreen(new RewardPanel(this, run, rewards, result.getExp()));
+        }
+    }
+
+    // 보상을 고르면 불린다
+    public void afterReward() {
+        if (run.isRestFloor()) {
+            changeScreen(new RestPanel(this, run)); // 3, 6, 9층이면 휴식
+        } else {
+            goNextFloor();
+        }
+    }
+
+    // 다음 층으로
+    public void goNextFloor() {
+        run.nextFloor();
+        showFloorInfo();
     }
 }

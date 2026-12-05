@@ -1,6 +1,7 @@
 package rpg.run;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Random;
 
@@ -121,8 +122,24 @@ public class Run {
     //
     // 힌트: 보상 6개를 전부 리스트에 넣고 Collections.shuffle(리스트, rng) 한 다음 앞에서 3개
     public List<Reward> rollRewards() {
-        // TODO(양원근)
-        throw new UnsupportedOperationException("아직 구현 안 됨");
+        // 보상 6개를 전부 리스트에 넣는다
+        List<Reward> all = new ArrayList<>();
+        all.add(new FirstAidReward());
+        all.add(new ManaSpringReward());
+        all.add(new WhetstoneReward());
+        all.add(new ShieldReward());
+        all.add(new LifeFruitReward());
+        all.add(new AntidoteReward());
+
+        // 순서를 랜덤으로 섞는다 (rng를 넣어야 seed 고정했을 때 같은 결과가 나옴)
+        Collections.shuffle(all, rng);
+
+        // 앞에서 3개만 고른다. 섞은 다음 앞에서 뽑으니까 겹치는 일이 없다
+        List<Reward> three = new ArrayList<>();
+        three.add(all.get(0));
+        three.add(all.get(1));
+        three.add(all.get(2));
+        return three;
     }
 
     // 플레이어가 고른 보상을 살아있는 사람한테 적용
@@ -138,12 +155,12 @@ public class Run {
     // 휴식. 살아있는 사람만 HP를 최대 HP의 40%, MP를 최대 MP의 50%만큼 회복한다.
     // 죽은 사람은 안 살아나고, 독도 안 풀린다.
     public void rest() {
-        // TODO(양원근)
-        // for (PlayerCharacter p : getAliveMembers()) {
-        //     p.heal(p.getMaxHp() * 40 / 100);
-        //     p.restoreMp(p.getMaxMp() * 50 / 100);
-        // }
-        throw new UnsupportedOperationException("아직 구현 안 됨");
+        List<PlayerCharacter> alive = getAliveMembers();
+        for (int i = 0; i < alive.size(); i++) {
+            PlayerCharacter p = alive.get(i);
+            p.heal(p.getMaxHp() * 40 / 100);
+            p.restoreMp(p.getMaxMp() * 50 / 100);
+        }
     }
 
     // 다음 층으로
@@ -168,6 +185,11 @@ public class Run {
     }
 
     // 살아있는 사람이 한 명도 없으면 게임 오버
+    // 마지막 전투 결과 (아직 전투 안 했으면 null)
+    public BattleResult getLastResult() {
+        return lastResult;
+    }
+
     public boolean isGameOver() {
         return getAliveMembers().isEmpty();
     }

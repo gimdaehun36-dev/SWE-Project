@@ -1,47 +1,613 @@
 package rpg.ui;
 
-import javax.swing.JPanel;
+import java.awt.Color;
+import java.awt.FlowLayout;
+import java.awt.Font;
+import java.awt.event.ActionEvent;
+import java.awt.event.ActionListener;
+import java.util.ArrayList;
+import java.util.List;
 
+import javax.swing.JButton;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.JProgressBar;
+import javax.swing.JScrollPane;
+import javax.swing.JTextArea;
+import javax.swing.Timer;
+
+import rpg.battle.Action;
+import rpg.battle.ActionType;
 import rpg.battle.BattleEngine;
+import rpg.battle.BattleEvent;
+import rpg.battle.EventType;
+import rpg.character.Enemy;
+import rpg.character.GameCharacter;
+import rpg.character.PlayerCharacter;
+import rpg.character.Skill;
+import rpg.character.StatusEffect;
+import rpg.character.StatusType;
+import rpg.character.TargetType;
+import rpg.run.Run;
 
 // 전투 화면. (양원근 담당)
 //
-// [화면 구성 예시]
-//  위쪽: 적 이름 + HP바   예) 슬라임 A  30/40
-//  가운데: 아군 이름 + HP바 + MP + 상태이상   예) 전사 98/120 MP 14 독(2)
-//  아래: 전투 로그 (JTextArea + JScrollPane)
-//  맨 아래: [공격] [스킬] [방어] 버튼
-//  HP바는 JProgressBar 쓰면 쉬움
+// [화면 배치] 창 크기 1000 x 700 기준, setBounds로 위치를 직접 정함
+//  왼쪽 위: 우리 파티 4명 (이름, HP바, MP와 상태이상)
+//  오른쪽 위: 몬스터 (이름, HP바, 상태이상)
+//  가운데: 전투 로그
+//  아래: 안내 문구 + 버튼들 ([공격] [스킬] [방어], 스킬 목록, 대상 목록 등)
 //
 // [하는 일 순서]
-//  1. 처음에 engine.start()를 부르고 돌려받은 이벤트를 로그에 찍기
-//  2. engine.isOver()가 false면 engine.getCurrentActor()로 누구 차례인지 표시하고 버튼 켜기
-//  3. 버튼 누르면
-//     - 공격: 적 고르기 -> new Action(ActionType.ATTACK, actor, null, 고른적)
-//     - 스킬: engine.getUsableSkills()로 스킬 목록 보여주기 (MP 모자란 건 안 나옴)
-//             스킬의 getTargetType()에 따라
-//               ONE_ENEMY   -> 적 고르기
-//               ALL_ENEMIES -> 고르기 없이 대상 null
-//               ONE_ALLY    -> 살아있는 아군 고르기
-//             -> new Action(ActionType.SKILL, actor, 고른스킬, 고른대상)
-//     - 방어: new Action(ActionType.DEFEND, actor, null, null)
-//  4. engine.submit(action) 부르고 돌려받은 이벤트를 로그에 찍기
-//     이벤트를 한 번에 다 찍으면 너무 빨라서, javax.swing.Timer로 0.3~0.5초마다 하나씩 찍으면 보기 좋음
-//     찍는 동안에는 버튼을 꺼두기 (setEnabled(false)) -> 두 번 누르는 거 방지
-//  5. 이벤트를 찍을 때마다 HP바 다시 그리기 (캐릭터 객체의 getHp()를 다시 읽으면 됨)
-//  6. engine.isOver()가 true면 engine.getResult()를 받아서 run.finishBattle()에 넘기고 다음 화면으로
+//  1. begin()에서 engine.start()를 부르고, 돌려받은 이벤트를 로그에 하나씩 찍는다.
+//  2. 다 찍으면 지금 차례인 아군의 행동 버튼을 보여준다.
+//  3. 플레이어가 고르면 Action을 만들어서 engine.submit()을 부르고, 돌려받은 이벤트를 또 찍는다.
+//  4. 전투가 끝날 때까지 2~3 반복. 끝나면 [다음으로] 버튼 -> GameFrame.afterBattle()
 //
-// [주의]
-//  - 여기서 캐릭터 HP를 직접 바꾸면 안 됨. 바꾸는 건 전부 engine이 한다. 화면은 보여주기만.
-//  - 전투 코드(김대훈)가 다 안 만들어졌을 때는, 가짜 BattleEvent 리스트를 직접 만들어서
-//    화면이 잘 나오는지 먼저 테스트해 볼 수 있다.
-//    예) new BattleEvent(EventType.DAMAGE, "고블린", 20, "고블린에게 20 데미지")
-public class BattlePanel extends JPanel {
-    private BattleEngine engine; // 이번 전투를 진행하는 엔진
+// [이벤트를 천천히 찍는 방법]
+//  engine.submit()은 몬스터 행동까지 한 번에 다 계산해서 이벤트 리스트를 준다.
+//  한 번에 다 찍으면 너무 빨라서 뭐가 일어났는지 모르니까,
+//  javax.swing.Timer로 0.4초마다 하나씩 꺼내서 찍는다.
+//  찍는 동안에는 버튼을 다 숨겨서 두 번 누르는 일이 없게 한다.
+//
+// [HP바를 천천히 줄이는 방법]
+//  캐릭터 객체의 HP는 engine이 이미 다 바꿔놨다.
+//  그래서 화면에 보이는 HP를 따로 배열(partyShownHp, enemyShownHp)에 들고 있다가
+//  DAMAGE 이벤트가 나올 때마다 그만큼 빼고, HEAL이면 더한다.
+//  이벤트를 다 찍고 나면 진짜 값으로 한 번 맞춘다.
+//
+// 이 화면은 캐릭터 HP를 직접 바꾸지 않는다. 바꾸는 건 전부 engine(김대훈 코드)이 한다.
+public class BattlePanel extends JPanel implements ActionListener {
+    private GameFrame frame;
+    private Run run;
+    private BattleEngine engine;
 
-    // engine: Run.startFloor()가 만들어 준 엔진
-    public BattlePanel(BattleEngine engine) {
+    private List<PlayerCharacter> party; // 화면에 보여줄 아군 4명 (예전 층에서 죽은 사람도 회색으로 보여줌)
+    private List<Enemy> enemies;         // 이번 전투 몬스터 (죽어도 화면에서 안 지우고 회색으로)
+
+    // 화면에 보이는 HP (위의 [HP바를 천천히 줄이는 방법] 참고)
+    private int[] partyShownHp;
+    private int[] enemyShownHp;
+
+    // 아군 줄마다 이름, HP바, MP와 상태
+    private JLabel[] partyNameLabels;
+    private JProgressBar[] partyHpBars;
+    private JLabel[] partyInfoLabels;
+
+    // 몬스터 줄마다 이름, HP바, 상태
+    private JLabel[] enemyNameLabels;
+    private JProgressBar[] enemyHpBars;
+    private JLabel[] enemyInfoLabels;
+
+    private JTextArea logArea;   // 전투 로그
+    private JLabel infoLabel;    // "전사의 차례: 행동을 고르세요" 같은 안내 문구
+    private JPanel buttonArea;   // 버튼들이 들어가는 곳
+
+    private JButton attackButton = new JButton("공격");
+    private JButton skillButton = new JButton("스킬");
+    private JButton defendButton = new JButton("방어");
+    private JButton cancelButton = new JButton("취소");
+    private JButton nextButton = new JButton("다음으로");
+
+    // 스킬 목록이나 대상 목록을 고를 때 생기는 버튼들
+    // choiceButtons의 i번째 버튼을 누르면 choiceSkills(또는 choiceTargets)의 i번째를 고른 것
+    private List<JButton> choiceButtons = new ArrayList<>();
+    private List<Skill> choiceSkills = new ArrayList<>();
+    private List<GameCharacter> choiceTargets = new ArrayList<>();
+
+    private String mode = "";       // "MAIN" 행동 고르는 중, "SKILL" 스킬 고르는 중, "TARGET" 대상 고르는 중
+    private ActionType pendingType; // 대상을 고르고 나서 할 행동 (공격 또는 스킬)
+    private Skill pendingSkill;     // 대상을 고르고 나서 쓸 스킬 (공격이면 null)
+
+    // 아직 화면에 안 찍은 이벤트들
+    private List<BattleEvent> pendingEvents = new ArrayList<>();
+    private Timer timer;
+
+    public BattlePanel(GameFrame frame, Run run, BattleEngine engine) {
+        this.frame = frame;
+        this.run = run;
         this.engine = engine;
-        // TODO(양원근) 위의 화면 구성대로 컴포넌트 만들기
+
+        this.party = run.getParty();
+        // 전투 시작 전에는 몬스터가 다 살아있으니까 이게 이번 전투 몬스터 전부다
+        this.enemies = engine.getAliveEnemies();
+
+        setLayout(null);
+
+        // ---------- 제목 ----------
+        JLabel title = new JLabel("지하 " + run.getCurrentFloor() + "층 전투");
+        title.setFont(new Font("맑은 고딕", Font.BOLD, 26));
+        title.setBounds(30, 10, 500, 35);
+        add(title);
+
+        // ---------- 우리 파티 (왼쪽) ----------
+        JLabel partyTitle = new JLabel("우리 파티");
+        partyTitle.setFont(new Font("맑은 고딕", Font.BOLD, 18));
+        partyTitle.setBounds(30, 55, 200, 25);
+        add(partyTitle);
+
+        partyShownHp = new int[party.size()];
+        partyNameLabels = new JLabel[party.size()];
+        partyHpBars = new JProgressBar[party.size()];
+        partyInfoLabels = new JLabel[party.size()];
+
+        for (int i = 0; i < party.size(); i++) {
+            int y = 90 + i * 50;
+
+            partyNameLabels[i] = new JLabel();
+            partyNameLabels[i].setFont(new Font("맑은 고딕", Font.BOLD, 16));
+            partyNameLabels[i].setBounds(30, y, 110, 25);
+            add(partyNameLabels[i]);
+
+            partyHpBars[i] = new JProgressBar();
+            partyHpBars[i].setStringPainted(true); // 바 위에 "98/120" 글자 표시
+            partyHpBars[i].setForeground(new Color(60, 170, 60)); // 초록색
+            partyHpBars[i].setBounds(140, y, 180, 25);
+            add(partyHpBars[i]);
+
+            partyInfoLabels[i] = new JLabel();
+            partyInfoLabels[i].setFont(new Font("맑은 고딕", Font.PLAIN, 14));
+            partyInfoLabels[i].setBounds(330, y, 170, 25);
+            add(partyInfoLabels[i]);
+        }
+
+        // ---------- 몬스터 (오른쪽) ----------
+        JLabel enemyTitle = new JLabel("몬스터");
+        enemyTitle.setFont(new Font("맑은 고딕", Font.BOLD, 18));
+        enemyTitle.setBounds(530, 55, 200, 25);
+        add(enemyTitle);
+
+        enemyShownHp = new int[enemies.size()];
+        enemyNameLabels = new JLabel[enemies.size()];
+        enemyHpBars = new JProgressBar[enemies.size()];
+        enemyInfoLabels = new JLabel[enemies.size()];
+
+        for (int i = 0; i < enemies.size(); i++) {
+            int y = 90 + i * 50;
+
+            enemyNameLabels[i] = new JLabel();
+            enemyNameLabels[i].setFont(new Font("맑은 고딕", Font.BOLD, 16));
+            enemyNameLabels[i].setBounds(530, y, 130, 25);
+            add(enemyNameLabels[i]);
+
+            enemyHpBars[i] = new JProgressBar();
+            enemyHpBars[i].setStringPainted(true);
+            enemyHpBars[i].setForeground(new Color(200, 50, 50)); // 빨간색
+            enemyHpBars[i].setBounds(660, y, 180, 25);
+            add(enemyHpBars[i]);
+
+            enemyInfoLabels[i] = new JLabel();
+            enemyInfoLabels[i].setFont(new Font("맑은 고딕", Font.PLAIN, 14));
+            enemyInfoLabels[i].setBounds(850, y, 130, 25);
+            add(enemyInfoLabels[i]);
+        }
+
+        // ---------- 전투 로그 (가운데) ----------
+        logArea = new JTextArea();
+        logArea.setEditable(false); // 사용자가 글자를 못 고치게
+        logArea.setFont(new Font("맑은 고딕", Font.PLAIN, 15));
+        JScrollPane scroll = new JScrollPane(logArea); // 로그가 길어지면 스크롤
+        scroll.setBounds(30, 300, 940, 230);
+        add(scroll);
+
+        // ---------- 안내 문구 ----------
+        infoLabel = new JLabel(" ");
+        infoLabel.setFont(new Font("맑은 고딕", Font.BOLD, 18));
+        infoLabel.setBounds(30, 540, 940, 30);
+        add(infoLabel);
+
+        // ---------- 버튼 영역 ----------
+        // 버튼 개수가 그때그때 달라서 여기만 FlowLayout (왼쪽부터 차례대로 놓아줌)
+        buttonArea = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        buttonArea.setBounds(25, 575, 950, 80);
+        add(buttonArea);
+
+        // 고정 버튼들은 처음에 한 번만 리스너 연결
+        attackButton.addActionListener(this);
+        skillButton.addActionListener(this);
+        defendButton.addActionListener(this);
+        cancelButton.addActionListener(this);
+        nextButton.addActionListener(this);
+        setButtonFont(attackButton);
+        setButtonFont(skillButton);
+        setButtonFont(defendButton);
+        setButtonFont(cancelButton);
+        setButtonFont(nextButton);
+
+        // 0.4초마다 actionPerformed가 불리는 타이머 (이벤트 하나씩 찍기용)
+        timer = new Timer(400, this);
+
+        syncShownHp();
+        updateScreen();
+    }
+
+    // 전투 시작. GameFrame이 이 화면을 띄운 다음에 부른다
+    public void begin() {
+        logArea.append("===== 지하 " + run.getCurrentFloor() + "층 전투 시작 =====\n");
+        List<BattleEvent> events = engine.start();
+        playEvents(events);
+    }
+
+    // ===================================================================
+    // 버튼, 타이머 처리
+    // ===================================================================
+
+    @Override
+    public void actionPerformed(ActionEvent e) {
+        // 1. 타이머: 이벤트 하나 찍기
+        if (e.getSource() == timer) {
+            if (pendingEvents.size() == 0) {
+                timer.stop();
+                afterEventsPlayed();
+            } else {
+                BattleEvent event = pendingEvents.remove(0);
+                showEvent(event);
+            }
+            return;
+        }
+
+        PlayerCharacter actor = engine.getCurrentActor();
+
+        // 2. 고정 버튼들
+        if (e.getSource() == attackButton) {
+            pendingType = ActionType.ATTACK;
+            pendingSkill = null;
+            showEnemyTargets();
+            return;
+        }
+        if (e.getSource() == skillButton) {
+            showSkillList();
+            return;
+        }
+        if (e.getSource() == defendButton) {
+            doAction(new Action(ActionType.DEFEND, actor, null, null));
+            return;
+        }
+        if (e.getSource() == cancelButton) {
+            showMainButtons();
+            return;
+        }
+        if (e.getSource() == nextButton) {
+            frame.afterBattle(engine.getResult());
+            return;
+        }
+
+        // 3. 스킬 목록이나 대상 목록 버튼 (몇 번째 버튼인지 찾기)
+        for (int i = 0; i < choiceButtons.size(); i++) {
+            if (e.getSource() == choiceButtons.get(i)) {
+                if (mode.equals("SKILL")) {
+                    Skill skill = choiceSkills.get(i);
+                    skillChosen(actor, skill);
+                } else if (mode.equals("TARGET")) {
+                    GameCharacter target = choiceTargets.get(i);
+                    doAction(new Action(pendingType, actor, pendingSkill, target));
+                }
+                return;
+            }
+        }
+    }
+
+    // 스킬을 골랐을 때. 스킬 종류에 따라 대상을 고르게 하거나 바로 쓴다
+    private void skillChosen(PlayerCharacter actor, Skill skill) {
+        pendingType = ActionType.SKILL;
+        pendingSkill = skill;
+
+        if (skill.getTargetType() == TargetType.ALL_ENEMIES) {
+            // 적 전체 스킬은 대상을 안 고르고 null로 보낸다 (engine이 알아서 전부한테 씀)
+            doAction(new Action(ActionType.SKILL, actor, skill, null));
+        } else if (skill.getTargetType() == TargetType.ONE_ALLY) {
+            showAllyTargets();
+        } else {
+            showEnemyTargets();
+        }
+    }
+
+    // 행동을 engine에 넘기고 결과 이벤트를 찍기 시작
+    private void doAction(Action action) {
+        try {
+            List<BattleEvent> events = engine.submit(action);
+            playEvents(events);
+        } catch (IllegalArgumentException ex) {
+            // 원래는 버튼에서 막아서 여기 올 일이 없음. 혹시 오면 안내만 하고 다시 고르게
+            infoLabel.setText("할 수 없는 행동입니다: " + ex.getMessage());
+            showMainButtons();
+        }
+    }
+
+    // ===================================================================
+    // 이벤트 찍기
+    // ===================================================================
+
+    // 이벤트 리스트를 받아서 타이머로 하나씩 찍기 시작
+    private void playEvents(List<BattleEvent> events) {
+        for (int i = 0; i < events.size(); i++) {
+            pendingEvents.add(events.get(i));
+        }
+        mode = ""; // 찍는 동안은 아무 것도 고르는 중이 아님 (▶ 표시도 안 함)
+        clearButtons();
+        infoLabel.setText("...");
+        timer.start();
+    }
+
+    // 이벤트 하나를 화면에 반영
+    private void showEvent(BattleEvent event) {
+        logArea.append(event.getMessage() + "\n");
+        // 로그 맨 아래로 스크롤
+        logArea.setCaretPosition(logArea.getDocument().getLength());
+
+        if (event.getType() == EventType.DAMAGE) {
+            changeShownHp(event.getTargetName(), -event.getAmount());
+        } else if (event.getType() == EventType.HEAL) {
+            changeShownHp(event.getTargetName(), event.getAmount());
+        } else if (event.getType() == EventType.STATUS && event.getAmount() > 0
+                && event.getMessage().contains("독으로")) {
+            // 독 데미지도 STATUS 이벤트로 오는데, 이때 amount가 데미지다
+            changeShownHp(event.getTargetName(), -event.getAmount());
+        } else if (event.getType() == EventType.DEATH) {
+            setShownHpZero(event.getTargetName());
+        }
+
+        updateScreen();
+    }
+
+    // 이벤트를 다 찍고 나서
+    private void afterEventsPlayed() {
+        // 진짜 값으로 한 번 맞춘다 (MP, 상태이상도 여기서 다시 그림)
+        syncShownHp();
+        updateScreen();
+
+        if (engine.isOver()) {
+            if (engine.getResult().isVictory()) {
+                infoLabel.setText("승리! 경험치 +" + engine.getResult().getExp());
+            } else {
+                infoLabel.setText("전멸했습니다...");
+            }
+            clearButtons();
+            buttonArea.add(nextButton);
+            refreshButtonArea();
+        } else {
+            showMainButtons();
+        }
+    }
+
+    // ===================================================================
+    // 버튼 영역 바꾸기
+    // ===================================================================
+
+    // [공격] [스킬] [방어]
+    private void showMainButtons() {
+        mode = "MAIN";
+        clearButtons();
+
+        PlayerCharacter actor = engine.getCurrentActor();
+        infoLabel.setText(actor.getName() + "의 차례: 행동을 고르세요");
+
+        buttonArea.add(attackButton);
+        buttonArea.add(skillButton);
+        buttonArea.add(defendButton);
+
+        // 쓸 수 있는 스킬이 하나도 없으면 스킬 버튼 끄기
+        if (engine.getUsableSkills().size() == 0) {
+            skillButton.setEnabled(false);
+        } else {
+            skillButton.setEnabled(true);
+        }
+
+        refreshButtonArea();
+        updateScreen(); // 차례 표시(▶) 다시 그리기
+    }
+
+    // 스킬 목록
+    private void showSkillList() {
+        mode = "SKILL";
+        clearButtons();
+        infoLabel.setText("스킬을 고르세요");
+
+        PlayerCharacter actor = engine.getCurrentActor();
+        List<Skill> usable = engine.getUsableSkills();
+        List<Skill> all = actor.getSkills();
+
+        for (int i = 0; i < all.size(); i++) {
+            Skill skill = all.get(i);
+            // <html>을 쓰면 버튼 글자를 두 줄로 쓸 수 있다
+            JButton b = new JButton("<html><center>" + skill.getName() + " (MP " + skill.getMpCost() + ")"
+                    + "<br><font size=2>" + skill.getDescription() + "</font></center></html>");
+            setButtonFont(b);
+            // MP 모자라는 스킬은 회색으로 못 누르게
+            if (!usable.contains(skill)) {
+                b.setEnabled(false);
+            }
+            b.addActionListener(this);
+            buttonArea.add(b);
+            choiceButtons.add(b);
+            choiceSkills.add(skill);
+        }
+
+        buttonArea.add(cancelButton);
+        refreshButtonArea();
+    }
+
+    // 적 고르기
+    private void showEnemyTargets() {
+        mode = "TARGET";
+        clearButtons();
+        infoLabel.setText("공격할 몬스터를 고르세요");
+
+        List<Enemy> alive = engine.getAliveEnemies();
+        for (int i = 0; i < alive.size(); i++) {
+            Enemy enemy = alive.get(i);
+            JButton b = new JButton(enemy.getName() + " (HP " + enemy.getHp() + ")");
+            setButtonFont(b);
+            b.addActionListener(this);
+            buttonArea.add(b);
+            choiceButtons.add(b);
+            choiceTargets.add(enemy);
+        }
+
+        buttonArea.add(cancelButton);
+        refreshButtonArea();
+    }
+
+    // 아군 고르기 (힐, 정화)
+    private void showAllyTargets() {
+        mode = "TARGET";
+        clearButtons();
+        infoLabel.setText("누구에게 쓸까요?");
+
+        List<PlayerCharacter> alive = run.getAliveMembers();
+        for (int i = 0; i < alive.size(); i++) {
+            PlayerCharacter p = alive.get(i);
+            JButton b = new JButton(p.getName() + " (HP " + p.getHp() + "/" + p.getMaxHp() + ")");
+            setButtonFont(b);
+            b.addActionListener(this);
+            buttonArea.add(b);
+            choiceButtons.add(b);
+            choiceTargets.add(p);
+        }
+
+        buttonArea.add(cancelButton);
+        refreshButtonArea();
+    }
+
+    // 버튼 영역 비우기
+    private void clearButtons() {
+        buttonArea.removeAll();
+        choiceButtons.clear();
+        choiceSkills.clear();
+        choiceTargets.clear();
+        refreshButtonArea();
+    }
+
+    // 버튼을 넣거나 뺀 다음에는 이걸 불러야 화면에 반영된다
+    private void refreshButtonArea() {
+        buttonArea.revalidate();
+        buttonArea.repaint();
+    }
+
+    private void setButtonFont(JButton b) {
+        b.setFont(new Font("맑은 고딕", Font.BOLD, 16));
+    }
+
+    // ===================================================================
+    // 화면에 보이는 HP, 이름, 상태 그리기
+    // ===================================================================
+
+    // 화면 HP를 진짜 HP로 맞춘다
+    private void syncShownHp() {
+        for (int i = 0; i < party.size(); i++) {
+            partyShownHp[i] = party.get(i).getHp();
+        }
+        for (int i = 0; i < enemies.size(); i++) {
+            enemyShownHp[i] = enemies.get(i).getHp();
+        }
+    }
+
+    // 이름으로 캐릭터를 찾아서 화면 HP를 diff만큼 바꾼다 (데미지면 마이너스)
+    private void changeShownHp(String name, int diff) {
+        for (int i = 0; i < party.size(); i++) {
+            if (party.get(i).getName().equals(name)) {
+                partyShownHp[i] = partyShownHp[i] + diff;
+                if (partyShownHp[i] < 0) {
+                    partyShownHp[i] = 0;
+                }
+                if (partyShownHp[i] > party.get(i).getMaxHp()) {
+                    partyShownHp[i] = party.get(i).getMaxHp();
+                }
+            }
+        }
+        for (int i = 0; i < enemies.size(); i++) {
+            if (enemies.get(i).getName().equals(name)) {
+                enemyShownHp[i] = enemyShownHp[i] + diff;
+                if (enemyShownHp[i] < 0) {
+                    enemyShownHp[i] = 0;
+                }
+                if (enemyShownHp[i] > enemies.get(i).getMaxHp()) {
+                    enemyShownHp[i] = enemies.get(i).getMaxHp();
+                }
+            }
+        }
+    }
+
+    // 죽은 캐릭터 화면 HP를 0으로
+    private void setShownHpZero(String name) {
+        for (int i = 0; i < party.size(); i++) {
+            if (party.get(i).getName().equals(name)) {
+                partyShownHp[i] = 0;
+            }
+        }
+        for (int i = 0; i < enemies.size(); i++) {
+            if (enemies.get(i).getName().equals(name)) {
+                enemyShownHp[i] = 0;
+            }
+        }
+    }
+
+    // 이름, HP바, MP, 상태이상 전부 다시 그리기
+    private void updateScreen() {
+        PlayerCharacter current = null;
+        if (mode.equals("MAIN") || mode.equals("SKILL") || mode.equals("TARGET")) {
+            current = engine.getCurrentActor();
+        }
+
+        for (int i = 0; i < party.size(); i++) {
+            PlayerCharacter p = party.get(i);
+
+            // 지금 차례인 사람은 이름 앞에 ▶
+            String name = p.getName() + " Lv." + p.getLevel();
+            if (p == current) {
+                name = "▶ " + name;
+            }
+            partyNameLabels[i].setText(name);
+
+            partyHpBars[i].setMaximum(p.getMaxHp());
+            partyHpBars[i].setValue(partyShownHp[i]);
+            partyHpBars[i].setString(partyShownHp[i] + "/" + p.getMaxHp());
+
+            partyInfoLabels[i].setText("MP " + p.getMp() + "/" + p.getMaxMp() + " " + statusText(p));
+
+            // 죽었으면 회색
+            if (partyShownHp[i] <= 0) {
+                partyNameLabels[i].setForeground(Color.GRAY);
+                partyInfoLabels[i].setText("사망");
+            } else {
+                partyNameLabels[i].setForeground(Color.BLACK);
+            }
+        }
+
+        for (int i = 0; i < enemies.size(); i++) {
+            Enemy en = enemies.get(i);
+
+            enemyNameLabels[i].setText(en.getName());
+
+            enemyHpBars[i].setMaximum(en.getMaxHp());
+            enemyHpBars[i].setValue(enemyShownHp[i]);
+            enemyHpBars[i].setString(enemyShownHp[i] + "/" + en.getMaxHp());
+
+            enemyInfoLabels[i].setText(statusText(en));
+
+            if (enemyShownHp[i] <= 0) {
+                enemyNameLabels[i].setForeground(Color.GRAY);
+                enemyInfoLabels[i].setText("쓰러짐");
+            } else {
+                enemyNameLabels[i].setForeground(Color.BLACK);
+            }
+        }
+    }
+
+    // 상태이상을 글자로. 예) "독2 방어"
+    private String statusText(GameCharacter c) {
+        String text = "";
+        List<StatusEffect> list = c.getStatuses();
+        for (int i = 0; i < list.size(); i++) {
+            StatusEffect s = list.get(i);
+            if (s.getType() == StatusType.POISON) {
+                text = text + "독" + s.getRemainingTurns() + " ";
+            } else if (s.getType() == StatusType.STUN) {
+                text = text + "기절 ";
+            } else if (s.getType() == StatusType.DEFEND) {
+                text = text + "방어 ";
+            }
+        }
+        return text;
     }
 }
