@@ -16,6 +16,8 @@ public class Healer extends PlayerCharacter {
 
         // TODO(김대훈) 스킬 2개를 skills 리스트에 추가
         // 예) skills.add(new DamageSkill("강타", 6, 1.6, TargetType.ONE_ENEMY));
+        skills.add(new HealSkill("힐", 8, 25, 3, TargetType.ONE_ALLY));
+        skills.add(new CleanseSkill("정화", 6, TargetType.ONE_ALLY));
     }
 
     // 레벨업할 때 오르는 스탯: HP, MP, 공격, 방어, 속도 순서로 +8, 5, 1, 1, 1
@@ -23,5 +25,10 @@ public class Healer extends PlayerCharacter {
     protected void onLevelUp() {
         // TODO(김대훈)
         // addMaxHp(8); addMaxMp(5); addAttack(1); addDefense(1); addSpeed(1);
+        addMaxHp(8);
+        addMaxMp(5);
+        addAttack(1);
+        addDefense(1);
+        addSpeed(1);
     }
 }
