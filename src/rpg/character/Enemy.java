@@ -1,6 +1,11 @@
 package rpg.character;
 
 import rpg.battle.EnemyBehavior;
+import rpg.battle.SlimeBehavior;
+import rpg.battle.GoblinBehavior;
+import rpg.battle.SkeletonBehavior;
+import rpg.battle.DarkMageBehavior;
+import rpg.battle.DragonBehavior;
 
 // 몬스터. (김대훈 담당)
 //
@@ -29,6 +34,26 @@ public class Enemy extends GameCharacter {
         //         case GOBLIN: behavior = new GoblinBehavior(); break;
         //         ...
         //     }
+        switch (type) {
+            case SLIME:
+                this.behavior = new SlimeBehavior();
+                break;
+            case GOBLIN:
+                this.behavior = new GoblinBehavior();
+                break;
+            case SKELETON:
+                this.behavior = new SkeletonBehavior();
+                break;
+            case DARK_MAGE:
+                this.behavior = new DarkMageBehavior();
+                break;
+            case DRAGON:
+                this.behavior = new DragonBehavior();
+                break;
+            default:
+                this.behavior = new SlimeBehavior();
+                break;
+        }
     }
 
     // 몬스터니까 항상 false
