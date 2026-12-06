@@ -15,7 +15,7 @@ import rpg.character.TargetType;
 public class GoblinBehavior implements EnemyBehavior {
     // 몬스터는 MP를 쓰지 않으므로 mpCost는 0이다
     private static final Skill POISON_STAB =
-            new StatusDamageSkill("독 찌르기", 0, 1.0, TargetType.ONE_ENEMY, StatusType.POISON, 3, 1.0);
+            new StatusDamageSkill("독 찌르기", 0, 1.0, TargetType.ONE_ENEMY, StatusType.POISON, 3, 0.8);
 
     @Override
     public Action decide(Enemy self, List<PlayerCharacter> players, List<Enemy> allies, Random rng) {
