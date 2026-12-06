@@ -6,7 +6,7 @@ package rpg.character;
 //
 // 스킬
 //   독칼        MP 6   적 1명  공격력 x 1.0 + 독 3턴
-//   급소 찌르기 MP 10  적 1명  공격력 x 1.3, 30% 확률로 기절 1턴
+//   급소 찌르기 MP 15  적 1명  공격력 x 1.5, 30% 확률로 기절 1턴
 public class Rogue extends PlayerCharacter {
 
     // name: 화면에 나올 이름 (보통 "도적")
@@ -17,7 +17,7 @@ public class Rogue extends PlayerCharacter {
         // TODO(김대훈) 스킬 2개를 skills 리스트에 추가
         // 예) skills.add(new DamageSkill("강타", 6, 1.6, TargetType.ONE_ENEMY));
         skills.add(new StatusDamageSkill("독칼", 6, 1.0, TargetType.ONE_ENEMY, StatusType.POISON, 3, 1.0));
-        skills.add(new StatusDamageSkill("급소 찌르기", 10, 1.3, TargetType.ONE_ENEMY, StatusType.STUN, 1, 0.3));
+        skills.add(new StatusDamageSkill("급소 찌르기", 15, 1.5, TargetType.ONE_ENEMY, StatusType.STUN, 1, 0.3));
     }
 
     // 레벨업할 때 오르는 스탯: HP, MP, 공격, 방어, 속도 순서로 +8, 3, 2, 1, 2
