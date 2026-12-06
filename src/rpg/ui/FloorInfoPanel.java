@@ -49,7 +49,7 @@ public class FloorInfoPanel extends JPanel implements ActionListener {
         add(partyTitle);
 
         List<PlayerCharacter> party = run.getParty();
-        int y = 140; // 첫 줄 높이. 한 명 쓸 때마다 40씩 내려감
+        int y = 135; // 첫 줄 높이. 한 명 쓸 때마다 50씩 내려감 (그림 높이 48)
         for (int i = 0; i < party.size(); i++) {
             PlayerCharacter p = party.get(i);
 
@@ -67,25 +67,33 @@ public class FloorInfoPanel extends JPanel implements ActionListener {
                 text = text + "   [독]"; // 예전 층에서 걸린 독이 남아 있으면 표시
             }
 
+            // 그림
+            JLabel picture = new JLabel(Images.of(p));
+            picture.setBounds(60, y, 48, 48);
+            if (p.isDead()) {
+                picture.setEnabled(false); // 죽은 사람은 그림도 회색
+            }
+            add(picture);
+
             JLabel label = new JLabel(text);
             label.setFont(new Font("맑은 고딕", Font.PLAIN, 18));
-            label.setBounds(70, y, 850, 30);
+            label.setBounds(120, y + 10, 850, 30);
             if (p.isDead()) {
                 label.setForeground(Color.GRAY); // 죽은 사람은 회색
             }
             add(label);
 
-            y = y + 40;
+            y = y + 50;
         }
 
         // ---------- 이번 층 몬스터 ----------
         JLabel enemyTitle = new JLabel("이번 층 몬스터");
         enemyTitle.setFont(new Font("맑은 고딕", Font.BOLD, 22));
-        enemyTitle.setBounds(50, 320, 300, 30);
+        enemyTitle.setBounds(50, 345, 300, 30);
         add(enemyTitle);
 
         List<Enemy> enemies = run.makeEnemies();
-        y = 360;
+        y = 380;
         for (int i = 0; i < enemies.size(); i++) {
             Enemy e = enemies.get(i);
 
@@ -95,13 +103,17 @@ public class FloorInfoPanel extends JPanel implements ActionListener {
                     + "   방어 " + e.getDefense()
                     + "   속도 " + e.getSpeed();
 
+            JLabel picture = new JLabel(Images.of(e));
+            picture.setBounds(60, y, 48, 48);
+            add(picture);
+
             JLabel label = new JLabel(text);
             label.setFont(new Font("맑은 고딕", Font.PLAIN, 18));
             label.setForeground(new Color(180, 0, 0)); // 몬스터는 빨간색
-            label.setBounds(70, y, 850, 30);
+            label.setBounds(120, y + 10, 850, 30);
             add(label);
 
-            y = y + 40;
+            y = y + 50;
         }
 
         // ---------- 버튼 ----------

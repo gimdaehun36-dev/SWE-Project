@@ -36,17 +36,35 @@ public class TitlePanel extends JPanel implements ActionListener {
         subTitle.setBounds(0, 250, 1000, 30);
         add(subTitle);
 
+        // 그림: 우리 파티 4명 vs 드래곤
+        String[] pictureFiles = {"warrior", "mage", "healer", "rogue", "dragon"};
+        int x = 335;
+        for (int i = 0; i < pictureFiles.length; i++) {
+            if (i == 4) {
+                // 드래곤 앞에 "VS" 글자
+                JLabel vs = new JLabel("VS", SwingConstants.CENTER);
+                vs.setFont(new Font("맑은 고딕", Font.BOLD, 20));
+                vs.setBounds(x, 295, 48, 48);
+                add(vs);
+                x = x + 60;
+            }
+            JLabel picture = new JLabel(Images.of(pictureFiles[i]));
+            picture.setBounds(x, 295, 48, 48);
+            add(picture);
+            x = x + 60;
+        }
+
         // 새 게임 버튼
         newGameButton = new JButton("새 게임");
         newGameButton.setFont(new Font("맑은 고딕", Font.BOLD, 20));
-        newGameButton.setBounds(400, 360, 200, 50);
+        newGameButton.setBounds(400, 380, 200, 50);
         newGameButton.addActionListener(this); // 누르면 아래 actionPerformed가 불림
         add(newGameButton);
 
         // 종료 버튼
         exitButton = new JButton("종료");
         exitButton.setFont(new Font("맑은 고딕", Font.BOLD, 20));
-        exitButton.setBounds(400, 430, 200, 50);
+        exitButton.setBounds(400, 450, 200, 50);
         exitButton.addActionListener(this);
         add(exitButton);
     }

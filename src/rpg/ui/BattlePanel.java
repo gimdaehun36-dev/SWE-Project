@@ -33,8 +33,8 @@ import rpg.run.Run;
 // 전투 화면. (양원근 담당)
 //
 // [화면 배치] 창 크기 1000 x 700 기준, setBounds로 위치를 직접 정함
-//  왼쪽 위: 우리 파티 4명 (이름, HP바, MP와 상태이상)
-//  오른쪽 위: 몬스터 (이름, HP바, 상태이상)
+//  왼쪽 위: 우리 파티 4명 (그림, 이름, HP바, MP와 상태이상)
+//  오른쪽 위: 몬스터 (그림, 이름, HP바, 상태이상)
 //  가운데: 전투 로그
 //  아래: 안내 문구 + 버튼들 ([공격] [스킬] [방어], 스킬 목록, 대상 목록 등)
 //
@@ -69,12 +69,14 @@ public class BattlePanel extends JPanel implements ActionListener {
     private int[] partyShownHp;
     private int[] enemyShownHp;
 
-    // 아군 줄마다 이름, HP바, MP와 상태
+    // 아군 줄마다 그림, 이름, HP바, MP와 상태
+    private JLabel[] partyPictures;
     private JLabel[] partyNameLabels;
     private JProgressBar[] partyHpBars;
     private JLabel[] partyInfoLabels;
 
-    // 몬스터 줄마다 이름, HP바, 상태
+    // 몬스터 줄마다 그림, 이름, HP바, 상태
+    private JLabel[] enemyPictures;
     private JLabel[] enemyNameLabels;
     private JProgressBar[] enemyHpBars;
     private JLabel[] enemyInfoLabels;
@@ -127,27 +129,33 @@ public class BattlePanel extends JPanel implements ActionListener {
         add(partyTitle);
 
         partyShownHp = new int[party.size()];
+        partyPictures = new JLabel[party.size()];
         partyNameLabels = new JLabel[party.size()];
         partyHpBars = new JProgressBar[party.size()];
         partyInfoLabels = new JLabel[party.size()];
 
         for (int i = 0; i < party.size(); i++) {
-            int y = 90 + i * 50;
+            int y = 80 + i * 53; // 한 줄 높이 53 (그림이 48이라서)
+
+            // 그림 (48 x 48)
+            partyPictures[i] = new JLabel(Images.of(party.get(i)));
+            partyPictures[i].setBounds(25, y, 48, 48);
+            add(partyPictures[i]);
 
             partyNameLabels[i] = new JLabel();
             partyNameLabels[i].setFont(new Font("맑은 고딕", Font.BOLD, 16));
-            partyNameLabels[i].setBounds(30, y, 110, 25);
+            partyNameLabels[i].setBounds(80, y + 12, 105, 25);
             add(partyNameLabels[i]);
 
             partyHpBars[i] = new JProgressBar();
             partyHpBars[i].setStringPainted(true); // 바 위에 "98/120" 글자 표시
             partyHpBars[i].setForeground(new Color(60, 170, 60)); // 초록색
-            partyHpBars[i].setBounds(140, y, 180, 25);
+            partyHpBars[i].setBounds(185, y + 12, 150, 25);
             add(partyHpBars[i]);
 
             partyInfoLabels[i] = new JLabel();
             partyInfoLabels[i].setFont(new Font("맑은 고딕", Font.PLAIN, 14));
-            partyInfoLabels[i].setBounds(330, y, 170, 25);
+            partyInfoLabels[i].setBounds(345, y + 12, 170, 25);
             add(partyInfoLabels[i]);
         }
 
@@ -158,27 +166,33 @@ public class BattlePanel extends JPanel implements ActionListener {
         add(enemyTitle);
 
         enemyShownHp = new int[enemies.size()];
+        enemyPictures = new JLabel[enemies.size()];
         enemyNameLabels = new JLabel[enemies.size()];
         enemyHpBars = new JProgressBar[enemies.size()];
         enemyInfoLabels = new JLabel[enemies.size()];
 
         for (int i = 0; i < enemies.size(); i++) {
-            int y = 90 + i * 50;
+            int y = 80 + i * 53;
+
+            // 그림 (48 x 48)
+            enemyPictures[i] = new JLabel(Images.of(enemies.get(i)));
+            enemyPictures[i].setBounds(525, y, 48, 48);
+            add(enemyPictures[i]);
 
             enemyNameLabels[i] = new JLabel();
             enemyNameLabels[i].setFont(new Font("맑은 고딕", Font.BOLD, 16));
-            enemyNameLabels[i].setBounds(530, y, 130, 25);
+            enemyNameLabels[i].setBounds(580, y + 12, 110, 25);
             add(enemyNameLabels[i]);
 
             enemyHpBars[i] = new JProgressBar();
             enemyHpBars[i].setStringPainted(true);
             enemyHpBars[i].setForeground(new Color(200, 50, 50)); // 빨간색
-            enemyHpBars[i].setBounds(660, y, 180, 25);
+            enemyHpBars[i].setBounds(690, y + 12, 150, 25);
             add(enemyHpBars[i]);
 
             enemyInfoLabels[i] = new JLabel();
             enemyInfoLabels[i].setFont(new Font("맑은 고딕", Font.PLAIN, 14));
-            enemyInfoLabels[i].setBounds(850, y, 130, 25);
+            enemyInfoLabels[i].setBounds(850, y + 12, 130, 25);
             add(enemyInfoLabels[i]);
         }
 
@@ -565,12 +579,14 @@ public class BattlePanel extends JPanel implements ActionListener {
 
             partyInfoLabels[i].setText("MP " + p.getMp() + "/" + p.getMaxMp() + " " + statusText(p));
 
-            // 죽었으면 회색
+            // 죽었으면 회색 (그림도 setEnabled(false) 하면 자동으로 회색이 됨)
             if (partyShownHp[i] <= 0) {
                 partyNameLabels[i].setForeground(Color.GRAY);
                 partyInfoLabels[i].setText("사망");
+                partyPictures[i].setEnabled(false);
             } else {
                 partyNameLabels[i].setForeground(Color.BLACK);
+                partyPictures[i].setEnabled(true);
             }
         }
 
@@ -588,8 +604,10 @@ public class BattlePanel extends JPanel implements ActionListener {
             if (enemyShownHp[i] <= 0) {
                 enemyNameLabels[i].setForeground(Color.GRAY);
                 enemyInfoLabels[i].setText("쓰러짐");
+                enemyPictures[i].setEnabled(false);
             } else {
                 enemyNameLabels[i].setForeground(Color.BLACK);
+                enemyPictures[i].setEnabled(true);
             }
         }
     }
