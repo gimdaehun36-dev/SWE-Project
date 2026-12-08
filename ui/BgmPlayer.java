@@ -1,3 +1,8 @@
+// BGM 출처:
+// battle1: https://www.youtube.com/watch?v=yQCg-uHOrZk
+// battle2: https://www.youtube.com/watch?v=FPQPJwVX-60
+// boss: https://www.youtube.com/watch?v=aHwWoo3sEDE
+
 package rpg.ui;
 
 import java.io.File;
