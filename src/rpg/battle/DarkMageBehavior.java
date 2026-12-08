@@ -3,6 +3,7 @@ package rpg.battle;
 import java.util.List;
 import java.util.Random;
 
+import rpg.character.HealSkill;
 import rpg.character.DamageSkill;
 import rpg.character.Enemy;
 import rpg.character.PlayerCharacter;
