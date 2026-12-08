@@ -39,13 +39,20 @@ public class GameFrame extends JFrame {
     private Run run;                              // 지금 진행 중인 게임. 새 게임 누르면 새로 만듦
 
     private JPanel screen;                        // 지금 끼워져 있는 화면 (타이틀 말고)
-
+    private BgmPlayer bgmPlayer = new BgmPlayer();
+    
     public GameFrame() {
         setTitle("턴제 로그라이크 RPG");
         setSize(1000, 700);                              // 창 크기 (가로, 세로)
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);  // X 누르면 프로그램 종료
         setLocationRelativeTo(null);                     // 화면 가운데에 띄우기
         setResizable(false);                             // 위치를 숫자로 정해놔서 창 크기 못 바꾸게
+        addWindowListener(new WindowAdapter() {
+            @Override
+            public void windowClosing(WindowEvent e) {
+                bgmPlayer.stop();
+            }
+        });
 
         // 타이틀 화면은 처음에 한 번만 만들어 둔다
         root.add(new TitlePanel(this), "title");
@@ -116,20 +123,17 @@ public class GameFrame extends JFrame {
         run.nextFloor();
         showFloorInfo();
     }
-    private BgmPlayer bgmPlayer = new BgmPlayer();
 
-    // 층 시작할 때 호출
-    if (floor == 10) {
-        bgmPlayer.play("resources/bgm/boss.wav");
-    } else if (floor>=4) {
-        bgmPlayer.play("resources/bgm/battle2.wav");
-    } else {
-        bgmPlayer.play("resources/bgm/battle1.wav");
+    // 현재 층에 맞는 BGM 재생 (같은 곡이면 끊기지 않고 계속 재생)
+    private void playFloorBgm() {
+        int floor = run.getCurrentFloor();
+        if (floor == 10) {
+            bgmPlayer.play("boss.wav");
+        } else if (floor >= 4) {
+            bgmPlayer.play("battle2.wav");
+        } else {
+            bgmPlayer.play("battle1.wav");
+        }
     }
-    addWindowListener(new WindowAdapter() {
-    @Override
-    public void windowClosing(WindowEvent e) {
-        bgmPlayer.stop();
-    }
-});
+
 }
