@@ -16,9 +16,10 @@ import rpg.character.TargetType;
 //  - 30%: 화염 브레스 (아군 전체, 공격력 x 1.0)
 //  - 20%: 포효 (아군 1명, 기절 1턴)
 // 2페이즈(HP 30% 이하):
-//  - 50%: 화염 브레스 (비중 증가)
+//  - 47%: 화염 브레스 (비중 증가)
 //  - 30%: 물기
 //  - 20%: 포효
+//  -  3%: 레이저
 public class DragonBehavior implements EnemyBehavior {
 
     private static final Skill BITE =
@@ -27,6 +28,8 @@ public class DragonBehavior implements EnemyBehavior {
             new DamageSkill("화염 브레스", 0, 1.0, TargetType.ALL_ENEMIES);
     private static final Skill ROAR =
             new StatusSkill("포효", 0, TargetType.ONE_ENEMY, StatusType.STUN, 1, 1.0);
+    private static final Skill LASER =
+            new DamageSkill("레이저 발사!", 0, 5.0, TargetType.ONE_ENEMY);
 
     @Override
     public Action decide(Enemy self, List<PlayerCharacter> players, List<Enemy> allies, Random rng) {
@@ -38,13 +41,15 @@ public class DragonBehavior implements EnemyBehavior {
 
         if (lowHp) {
             // HP 30% 이하: 브레스 50% / 물기 30% / 포효 20%
-            if (roll < 50) {
+            if (roll < 47) {
                 // 전체 공격 스킬은 target = null (BattleEngine이 생존 아군 전체로 해석)
                 return new Action(ActionType.SKILL, self, BREATH, null);
-            } else if (roll < 80) {
+            } else if (roll < 77) {
                 return new Action(ActionType.SKILL, self, BITE, randomTarget);
-            } else {
+            } else if (roll < 97) {
                 return new Action(ActionType.SKILL, self, ROAR, randomTarget);
+            } else {
+                return new Action(ActionType.SKILL, self, LASER, randomTarget);
             }
         } else {
             // 평소: 물기 50% / 브레스 30% / 포효 20%
