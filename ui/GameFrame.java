@@ -116,4 +116,20 @@ public class GameFrame extends JFrame {
         run.nextFloor();
         showFloorInfo();
     }
+    private BgmPlayer bgmPlayer = new BgmPlayer();
+
+    // 층 시작할 때 호출
+    if (floor == 10) {
+        bgmPlayer.play("resources/bgm/boss.wav");
+    } else if (floor>=4) {
+        bgmPlayer.play("resources/bgm/battle2.wav");
+    } else {
+        bgmPlayer.play("resources/bgm/battle1.wav");
+    }
+    addWindowListener(new WindowAdapter() {
+    @Override
+    public void windowClosing(WindowEvent e) {
+        bgmPlayer.stop();
+    }
+});
 }
