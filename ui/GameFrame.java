@@ -3,7 +3,8 @@ package rpg.ui;
 import java.awt.CardLayout;
 import java.util.List;
 import java.util.Random;
-
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
 import javax.swing.JFrame;
 import javax.swing.JPanel;
 
@@ -100,8 +101,10 @@ public class GameFrame extends JFrame {
         run.finishBattle(result);
 
         if (run.isGameOver()) {
+            bgmPlayer.stop();
             changeScreen(new ResultPanel(this, run, false)); // 전멸
         } else if (run.isCleared()) {
+            bgmPlayer.stop();
             changeScreen(new ResultPanel(this, run, true));  // 10층 클리어
         } else {
             List<Reward> rewards = run.rollRewards();
