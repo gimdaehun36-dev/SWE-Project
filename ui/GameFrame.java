@@ -74,6 +74,7 @@ public class GameFrame extends JFrame {
 
     // 타이틀 화면 보여주기
     public void showTitle() {
+        bgmPlayer.stop();
         cards.show(root, "title");
     }
 
@@ -85,6 +86,7 @@ public class GameFrame extends JFrame {
 
     // 현재 층 정보 화면
     public void showFloorInfo() {
+        playFloorBgm();
         changeScreen(new FloorInfoPanel(this, run));
     }
 
